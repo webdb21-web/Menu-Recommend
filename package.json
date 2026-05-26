@@ -1,0 +1,11 @@
+{
+  "name": "haksik-recommend",
+  "version": "1.0.0",
+  "description": "대학교 학식 메뉴 자동 추천 및 맞춤형 관리 서비스",
+  "scripts": {
+    "dev": "npx http-server -p 8080"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

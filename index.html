@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학식고? - 대학 학식 메뉴 자동 추천기</title>
+    <meta name="description" content="결정 장애 대학생들을 위한 대학교 학식 메뉴 자동 추천 및 맞춤형 관리 서비스">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Background Gradients -->
+    <div class="bg-gradient bg-gradient-1"></div>
+    <div class="bg-gradient bg-gradient-2"></div>
+    <div class="bg-gradient bg-gradient-3"></div>
+
+    <div class="app-layout">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="header-logo">
+                <span class="logo-emoji">🎓</span>
+                <h1 class="logo-text">학식<span>고?</span></h1>
+            </div>
+            
+            <div class="header-controls">
+                <!-- University Selector -->
+                <div class="select-wrapper">
+                    <i data-lucide="school" class="select-icon"></i>
+                    <select id="universitySelect" aria-label="대학교 선택">
+                        <!-- Options loaded dynamically -->
+                    </select>
+                </div>
+
+                <!-- Custom Menu Management Button -->
+                <button id="openManagerBtn" class="icon-btn tooltip-parent" aria-label="메뉴 편집">
+                    <i data-lucide="settings"></i>
+                    <span class="tooltip">학식 편집하기</span>
+                </button>
+
+                <!-- Sound Control Toggle -->
+                <button id="soundToggleBtn" class="icon-btn tooltip-parent" aria-label="효과음 켜기/끄기">
+                    <i data-lucide="volume-2" id="soundIcon"></i>
+                    <span class="tooltip">효과음 설정</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" class="icon-btn tooltip-parent" aria-label="테마 변경">
+                    <i data-lucide="sun" id="themeIcon"></i>
+                    <span class="tooltip">테마 토글</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTAINER -->
+        <main class="app-main">
+            <!-- LEFT COLUMN: Filters -->
+            <section class="card glass filters-section">
+                <div class="section-title-wrapper">
+                    <i data-lucide="sliders-horizontal" class="title-icon"></i>
+                    <h2 class="section-title">추천 필터</h2>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label">식당 위치</label>
+                    <div id="cafeteriaFilterContainer" class="checkbox-group">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">식사 종류 (중복 가능)</label>
+                    <div id="categoryFilterContainer" class="checkbox-group">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="filter-label-row">
+                        <label class="filter-label">최대 가격</label>
+                        <span id="priceValue" class="filter-badge">전체</span>
+                    </div>
+                    <input type="range" id="priceRange" min="2000" max="15000" step="500" value="15000" class="styled-range">
+                    <div class="range-limits">
+                        <span>2,000원</span>
+                        <span>15,000원+</span>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">운영 시간대</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="mealTime" value="all" checked>
+                            <span>전체</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="mealTime" value="breakfast">
+                            <span>아침</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="mealTime" value="lunch">
+                            <span>점심</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="mealTime" value="dinner">
+                            <span>저녁</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button id="resetFiltersBtn" class="btn btn-secondary">
+                    <i data-lucide="rotate-ccw"></i> 필터 초기화
+                </button>
+            </section>
+
+            <!-- CENTER COLUMN: Roulette & Main recommendation -->
+            <section class="main-display">
+                <!-- Roulette Panel -->
+                <div class="card glass roulette-card">
+                    <div class="roulette-wrapper">
+                        <!-- Spinner wheel representation -->
+                        <div class="wheel-pointer">▼</div>
+                        <div class="wheel-outer">
+                            <canvas id="rouletteCanvas" width="400" height="400"></canvas>
+                            <div class="wheel-center-pin">
+                                <span>오늘<br>뭐먹지</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-wrapper">
+                        <button id="spinBtn" class="btn btn-primary btn-lg">
+                            <i data-lucide="sparkles"></i> 오늘의 학식 추천받기!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recommendation Result Modal/Card (Starts Hidden, pops up beautifully) -->
+                <div id="resultModal" class="modal-overlay hidden">
+                    <div class="modal-content card glass card-spin result-card">
+                        <button id="closeResultBtn" class="modal-close-btn">&times;</button>
+                        
+                        <div class="result-badge">오늘의 추천 메뉴! 🎉</div>
+                        
+                        <div class="result-details">
+                            <div id="resultEmoji" class="result-emoji">🍱</div>
+                            <h3 id="resultMenuName" class="result-menu-name">제육볶음 정식</h3>
+                            <div class="result-tags">
+                                <span id="resultCafeteria" class="tag tag-cafeteria">학생식당</span>
+                                <span id="resultCategory" class="tag tag-category">한식</span>
+                                <span id="resultPrice" class="tag tag-price">5,500원</span>
+                            </div>
+                        </div>
+
+                        <div class="result-actions">
+                            <button id="acceptMenuBtn" class="btn btn-success">
+                                <i data-lucide="check"></i> 이걸로 먹을래요!
+                            </button>
+                            <button id="spinAgainBtn" class="btn btn-primary">
+                                <i data-lucide="refresh-cw"></i> 다시 돌리기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: History & Statistics -->
+            <section class="card glass history-section">
+                <div class="section-title-wrapper">
+                    <i data-lucide="clipboard-list" class="title-icon"></i>
+                    <h2 class="section-title">식사 기록 & 통계</h2>
+                </div>
+
+                <!-- Custom Tabs -->
+                <div class="tab-header">
+                    <button class="tab-btn active" data-tab="history">오늘 먹은 것</button>
+                    <button class="tab-btn" data-tab="stats">주간 통계</button>
+                </div>
+
+                <div class="tab-content active" id="historyTab">
+                    <div id="historyEmpty" class="empty-state">
+                        <i data-lucide="utensils" class="empty-icon"></i>
+                        <p>아직 먹은 기록이 없습니다.<br>메뉴를 추천받고 기록해 보세요!</p>
+                    </div>
+                    <ul id="historyList" class="history-list">
+                        <!-- Loaded dynamically -->
+                    </ul>
+                </div>
+
+                <div class="tab-content" id="statsTab">
+                    <div class="stats-overview">
+                        <div class="stats-box">
+                            <span class="stats-label">총 식사 수</span>
+                            <span id="totalMeals" class="stats-value">0회</span>
+                        </div>
+                        <div class="stats-box">
+                            <span class="stats-label">사용 예산</span>
+                            <span id="totalSpend" class="stats-value">0원</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-section">
+                        <h4 class="chart-title">카테고리 선호도</h4>
+                        <div id="categoryChart" class="bar-chart-container">
+                            <!-- Rendered using pure CSS/HTML from JS -->
+                            <div class="empty-state">데이터가 부족합니다.</div>
+                        </div>
+                    </div>
+
+                    <button id="clearHistoryBtn" class="btn btn-danger-outline btn-sm">
+                        <i data-lucide="trash-2"></i> 기록 초기화
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>© 2026 학식고?. All Rights Reserved. | Netlify 배포 완료</p>
+        </footer>
+    </div>
+
+    <!-- CUSTOM MENU MANAGEMENT MODAL -->
+    <div id="managerModal" class="modal-overlay hidden">
+        <div class="modal-content card glass manager-modal-content">
+            <button id="closeManagerBtn" class="modal-close-btn">&times;</button>
+            
+            <div class="modal-header">
+                <i data-lucide="settings-2" class="modal-icon"></i>
+                <h2>학식 메뉴 구성 관리</h2>
+            </div>
+            
+            <p class="modal-description">
+                대학교 식당과 메뉴를 직접 수정하고 추가할 수 있습니다. 변경된 사항은 브라우저에 자동 저장됩니다.
+            </p>
+
+            <div class="manager-layout">
+                <!-- University Selection / Creation -->
+                <div class="manager-sidebar">
+                    <div class="manager-section-title">학교 목록</div>
+                    <div class="university-list-wrapper">
+                        <ul id="managerUnivList" class="manager-list">
+                            <!-- Loaded dynamically -->
+                        </ul>
+                    </div>
+                    <div class="add-univ-box">
+                        <input type="text" id="newUnivInput" placeholder="새 대학교 이름" maxlength="15">
+                        <button id="addUnivBtn" class="btn btn-primary btn-icon-only" aria-label="대학교 추가">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cafeterias & Menus Editor -->
+                <div class="manager-body">
+                    <div class="manager-body-header">
+                        <h3 id="currentEditingUnivName">대학교 이름</h3>
+                        <button id="deleteUnivBtn" class="btn btn-danger btn-sm">
+                            <i data-lucide="trash"></i> 학교 삭제
+                        </button>
+                    </div>
+
+                    <div class="menu-editor-sections">
+                        <!-- Add Menu Form -->
+                        <form id="addMenuForm" class="menu-form glass">
+                            <div class="form-grid">
+                                <div class="form-item">
+                                    <label for="menuCafeteria">식당 위치</label>
+                                    <input type="text" id="menuCafeteria" placeholder="예: 학생회관, 기숙사식당" required list="cafeteriaSuggestions">
+                                    <datalist id="cafeteriaSuggestions"></datalist>
+                                </div>
+                                <div class="form-item">
+                                    <label for="menuName">메뉴 이름</label>
+                                    <input type="text" id="menuName" placeholder="예: 돈까스, 순두부찌개" required>
+                                </div>
+                                <div class="form-item">
+                                    <label for="menuPrice">가격 (원)</label>
+                                    <input type="number" id="menuPrice" placeholder="예: 5500" min="0" step="100" required>
+                                </div>
+                                <div class="form-item">
+                                    <label for="menuCategory">카테고리</label>
+                                    <select id="menuCategory" required>
+                                        <option value="한식">한식</option>
+                                        <option value="양식">양식</option>
+                                        <option value="중식">중식</option>
+                                        <option value="일식">일식</option>
+                                        <option value="아시안">아시안/퓨전</option>
+                                        <option value="분식">분식</option>
+                                        <option value="패스트푸드">패스트푸드</option>
+                                        <option value="샐러드/비건">샐러드/비건</option>
+                                    </select>
+                                </div>
+                                <div class="form-item">
+                                    <label for="menuTime">제공 시간</label>
+                                    <select id="menuTime" required>
+                                        <option value="all">종일</option>
+                                        <option value="breakfast">아침</option>
+                                        <option value="lunch">점심</option>
+                                        <option value="dinner">저녁</option>
+                                    </select>
+                                </div>
+                                <div class="form-item">
+                                    <label for="menuEmoji">이모지 아이콘</label>
+                                    <input type="text" id="menuEmoji" placeholder="예: 🍱, 🍜, 🍕" maxlength="2" value="🍱">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-block mt-3">
+                                <i data-lucide="plus-circle"></i> 메뉴 추가하기
+                            </button>
+                        </form>
+
+                        <!-- Menu List -->
+                        <div class="menu-list-wrapper">
+                            <div class="manager-section-title">등록된 학식 목록 (<span id="managerMenuCount">0</span>개)</div>
+                            <div class="table-container">
+                                <table class="menu-table">
+                                    <thead>
+                                        <tr>
+                                            <th>식당</th>
+                                            <th>메뉴</th>
+                                            <th>가격</th>
+                                            <th>종류</th>
+                                            <th>시간</th>
+                                            <th class="actions-col">삭제</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="managerMenuTableBody">
+                                        <!-- Loaded dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Script file -->
+    <script src="app.js"></script>
+</body>
+</html>
